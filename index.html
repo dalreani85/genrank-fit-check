@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 여섯 곳이 추천했는데, 나한테도 맞을까?</title>
+<meta name="description" content="AI 답변에 자주 나온 버티컬 마우스·마그네틱 보조배터리·무소음 키보드가 내 사용 조건에도 맞는지를 제조사 공식 사양으로 확인해 구매·유지·보류로 판정합니다.">
+<meta property="og:title" content="AI 여섯 곳이 추천했는데, 나한테도 맞을까?">
+<meta property="og:description" content="내 사용 조건으로 확인하는 구매 · 유지 · 보류 판정">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.png">
+<style>
+  body{font-family:-apple-system,"Malgun Gothic",sans-serif;margin:0;background:#fafaf7;color:#222;line-height:1.55}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:24px;margin:8px 0 4px}
+  .sub{color:#555;margin:0 0 18px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tabs button{padding:9px 14px;border:1px solid #bbb;background:#fff;border-radius:8px;cursor:pointer;font-size:15px}
+  .tabs button.on{background:#1f4d3a;color:#fff;border-color:#1f4d3a}
+  section{margin:22px 0}
+  h2{font-size:17px;margin:0 0 8px}
+  .hint{color:#666;font-size:14px;margin:4px 0 10px}
+  label.cond{display:block;padding:8px 10px;background:#fff;border:1px solid #ddd;border-radius:8px;margin:6px 0;cursor:pointer}
+  select,input[type=number]{padding:9px;border:1px solid #bbb;border-radius:8px;font-size:15px;background:#fff}
+  .verdict{border:2px solid #1f4d3a;border-radius:10px;padding:14px 16px;background:#fff}
+  .verdict .big{font-size:20px;font-weight:700}
+  .card{background:#fff;border:1px solid #ddd;border-radius:10px;padding:14px 16px;margin:10px 0}
+  .card h3{margin:0 0 4px;font-size:16px}
+  .tag{display:inline-block;font-size:12px;border:1px solid #999;border-radius:20px;padding:1px 8px;margin-right:4px;color:#444}
+  .tag.met{border-color:#1f4d3a;color:#1f4d3a}
+  .tag.unmet{border-color:#a33;color:#a33}
+  .tag.unknown{border-color:#b07d10;color:#8a5f08}
+  .src{font-size:13px;color:#555;margin-top:8px}
+  .src b{color:#333}
+  .price-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  footer{color:#777;font-size:13px;margin-top:36px;border-top:1px solid #ddd;padding-top:12px}
+  a{color:#1f4d3a}
+</style>
+</head>
+<body>
+<main>
+  <h1>AI 여섯 곳이 추천했는데, 나한테도 맞을까?</h1>
+  <p class="sub">AI 6곳이 모두 고른 제품도 내 조건에서는 탈락한다 — 그걸 확인하는 도구입니다.
+  GenRank API로 수집해 고정한 AI 여섯 곳의 답변 등장 기록(정적 스냅샷)을 출발점으로 삼고, 내 사용 조건을
+  제조사 공식 사양으로 확인해 <b>구매 · 유지 · 보류</b>로 판정합니다.
+  등장 횟수는 품질·판매 순위가 아닙니다.</p>
+  <p class="hint">세 품목(버티컬 마우스·마그네틱 보조배터리·사무실 무소음 키보드)은 공식 사양으로 조건 대조가 가능하고, AI 의견이 만장일치인 경우와 갈리는 경우를 모두 보여줄 수 있어 골랐습니다.</p>
+
+  <div class="tabs" id="tabs"></div>
+  <p class="hint" id="question"></p>
+
+  <section>
+    <h2>1. 조건마다 꼭 필요한지 고르세요</h2>
+    <p class="hint">모르겠으면 “모르겠어요”를 고르세요. “상관없어요”와 다릅니다 — 모르겠다고 한 조건이 하나라도 있으면 그 조건에서 탈락할 수 있어 구매를 확정하지 않고 보류합니다.</p>
+    <div id="conditions"></div>
+  </section>
+
+  <section>
+    <h2>2. 이미 가진 제품이 있으면 고르세요</h2>
+    <select id="owned"></select>
+    <p class="hint">없으면 “없음”, 가진 제품이 목록에 없으면 “목록에 없음”을 고르세요.
+    목록에 없는 제품은 공식 사양을 확인하기 전에는 유지 여부를 확정하지 않습니다.</p>
+  </section>
+
+  <section>
+    <h2>3. 판정</h2>
+    <div class="verdict" id="verdict"></div>
+  </section>
+
+  <section>
+    <h2>후보 (최대 3개)</h2>
+    <p class="hint">조건을 채우는 순서로 보여줍니다. 등장 횟수 규칙: 횟수는 품질 순위가 아니라 조건을 똑같이 채운 후보 사이의 동점 해소에만 씁니다.
+    최다 등장이 동점이거나 전체 답변의 절반 이하로 흩어져 있어도 횟수만으로 구매·보류를 정하지 않습니다 — 구매는 조건 충족으로, 보류는 조건 미충족·모르는 조건·예산 미확인으로 정합니다.
+    공식 사양 미확인 제품은 구매 후보에서 제외해 아래에 따로 표시합니다. 가격 비교는 후보 2개까지만 입력할 수 있습니다.</p>
+    <div id="candidates"></div>
+    <div id="compare"></div>
+  </section>
+
+  <section>
+    <h2>예산 (선택)</h2>
+    <input type="number" id="budget" min="0" step="1000" placeholder="예: 80000"> 원
+    <p class="hint">예산을 넣으면 가격을 확인한 조건 충족 후보가 모두 예산을 넘을 때 보류로 판정하고, 가격을 넣지 않은 후보만 남으면 예산 안인지 알 수 없어 구매를 확정하지 않습니다. 가격은 쇼핑몰에서 본 값을 직접 넣어 주세요. 없는 가격을 지어내지 않습니다.</p>
+  </section>
+
+  <footer>
+    <p>품목별 페이지: <a href="vertical-mouse/">버티컬 마우스</a> ·
+    <a href="magnetic-power-bank/">마그네틱 보조배터리</a> ·
+    <a href="silent-keyboard/">사무실 무소음 키보드</a></p>
+    <p>출처: <a href="https://www.genrank.com/" target="_blank" rel="noopener">GenRank.com</a> — AI 답변 등장 기록은 <a href="https://www.genrank.com/" target="_blank" rel="noopener">GenRank 원본</a> 측정 데이터(측정 주 2026-12-20 시작)입니다.
+    제품 사양은 제조사 공식 출처로 확인한 것만 썼고, 확인하지 못한 조건은 “판단 보류”로 표시합니다.
+    답변 인용 출처는 그 제품이 등장한 답변 전체의 인용이며, 제품 하나의 근거가 아닙니다.</p>
+    <p>제품명 규칙: 모델 코드가 같으면 같은 제품으로 보고, 브랜드명만 있는 항목은 후보에서 빼며,
+    같은 제품으로 보여도 모델 코드로 확정할 수 없으면 합치지 않고 따로 표시합니다.</p>
+    <p>차별점의 경계: 이 도구는 AI 추천을 품질 검증으로 바꾸지 않습니다. GenRank 데이터가 하는 일은
+    후보군·등장 횟수·AI 간 의견 차이·추천 이유를 드러내는 것이고, 구매 여부는 공식 사양과 내 조건이 결정합니다.</p>
+    <p>데이터 방식: 이 화면은 실시간 API 호출이 아니라, GenRank API로 수집한 측정 데이터를 파일에 고정해 둔 정적 스냅샷입니다. 그래서 API 호출 실패·한도 초과로 화면이 멈추지는 않지만, 측정일 이후의 변경은 반영되지 않습니다.</p>
+    <p>AI 코딩 도구 사용: 기획 검토와 코드 작성에 Muse를 사용했습니다. 검산은 직접 만든 검산 사례를 통과한 것이며, 제품 품질이나 AI 추천의 정확성을 검증한 것은 아닙니다.</p>
+  </footer>
+</main>
+<script src="engine.js"></script>
+<script src="data.verified.js"></script>
+<script>
+(function(){
+  "use strict";
+  if(!window.BuyAllVerified||!window.BuyAllEngine){
+    document.getElementById("verdict").innerHTML='<div class="big">보류 — 데이터를 불러오지 못했습니다.</div>'+
+      '<div style="margin-top:8px">정적 데이터 파일을 읽지 못했습니다. 새로고침해도 같으면 파일이 빠진 배포입니다. '+
+      '이 화면은 실시간 API 호출이 아니라 수집해 고정한 정적 스냅샷이라, API 실패·한도 초과와는 무관합니다.</div>';
+    return;
+  }
+  var cats=window.BuyAllVerified.CATEGORIES, E=window.BuyAllEngine;
+  var startCat=0, wantCat=new URLSearchParams(location.search).get("cat");
+  cats.forEach(function(c,i){if(c.key===wantCat)startCat=i});
+  var state={cat:startCat,required:{},unknown:{},ownedId:"",ownedState:"none",budget:null,prices:{}};
+  var $=function(id){return document.getElementById(id)};
+  var fmt=function(n){return n.toLocaleString("ko-KR")+"원"};
+  var condLabel=function(cat,key){var c=cat.conditions.find(function(x){return x.key===key});return c?c.label:key};
+
+  function renderTabs(){
+    $("tabs").innerHTML=cats.map(function(c,i){
+      return '<button data-i="'+i+'" class="'+(i===state.cat?"on":"")+'">'+c.name+"</button>"}).join("");
+    Array.prototype.forEach.call($("tabs").children,function(b){
+      b.onclick=function(){state.cat=+b.dataset.i;state.required={};state.unknown={};state.ownedId="";state.ownedState="none";state.prices={};render()}});
+  }
+  function renderConditions(cat){
+    $("conditions").innerHTML=cat.conditions.map(function(c){
+      var v=state.required[c.key]?"required":(state.unknown[c.key]?"unknown":"any");
+      return '<label class="cond">'+c.label+' <select data-k="'+c.key+'">'+
+        '<option value="any"'+(v==="any"?" selected":"")+'>상관없어요</option>'+
+        '<option value="required"'+(v==="required"?" selected":"")+'>꼭 필요해요</option>'+
+        '<option value="unknown"'+(v==="unknown"?" selected":"")+'>모르겠어요</option>'+
+        "</select></label>"}).join("");
+    Array.prototype.forEach.call($("conditions").querySelectorAll("select"),function(sel){
+      sel.onchange=function(){
+        state.required[sel.dataset.k]=sel.value==="required";
+        state.unknown[sel.dataset.k]=sel.value==="unknown";
+        render()}});
+  }
+  function renderOwned(cat){
+    $("owned").innerHTML='<option value="__none"'+(state.ownedState==="none"?" selected":"")+'>없음 / 새로 살 예정</option>'+
+      '<option value="__unlisted"'+(state.ownedState==="unlisted"?" selected":"")+'>가진 제품이 목록에 없음</option>'+
+      cat.products.map(function(p){
+        return '<option value="'+p.id+'"'+(p.id===state.ownedId?" selected":"")+">"+p.name+
+          (p.officialSource?"":" (공식 사양 미확인 — 보류)")+"</option>"}).join("");
+    $("owned").onchange=function(){
+      var v=$("owned").value;
+      if(v==="__none"){state.ownedState="none";state.ownedId=""}
+      else if(v==="__unlisted"){state.ownedState="unlisted";state.ownedId=""}
+      else{state.ownedState="listed";state.ownedId=v}
+      render()};
+  }
+  function tags(cat,a){
+    var h="";
+    a.met.forEach(function(k){h+='<span class="tag met">충족 · '+condLabel(cat,k)+"</span>"});
+    a.unmet.forEach(function(k){h+='<span class="tag unmet">미달 · '+condLabel(cat,k)+"</span>"});
+    a.unknown.forEach(function(k){h+='<span class="tag unknown">판단 보류 · '+condLabel(cat,k)+"</span>"});
+    return h||'<span class="tag">고른 조건 없음</span>';
+  }
+  function sources(p){
+    var official=p.officialSource
+      ?'<a href="'+p.officialSource.url+'" target="_blank" rel="noopener">'+p.officialSource.label+"</a>"
+      :"확인하지 못함 (판단 보류)";
+    return '<div class="src"><b>GenRank 추천 기록</b> AI 답변 '+p.mentions+'개에 등장 ('+p.models.join(", ")+') · <a href="https://www.genrank.com/" target="_blank" rel="noopener">GenRank 원본</a><br>'+
+      "<b>추천 이유(답변 요약)</b> "+(p.recommendationReason||"답변에서 이유를 특정하지 못했습니다.")+"<br>"+
+      "<b>제조사 공식 사양</b> "+official+"<br>"+
+      "<b>답변 인용 출처</b> "+(p.answerCitations.join(", ")||"없음")+" — 답변 전체의 인용입니다.<br>"+
+      p.specNote+"</div>";
+  }
+  function render(){
+    var cat=cats[state.cat];
+    renderTabs();
+    $("question").textContent='GenRank 질문: "'+cat.question+'" · 측정 주 '+cat.week+" 시작 · 검증 제품 "+cat.products.length+"개";
+    renderConditions(cat); renderOwned(cat);
+    var required=Object.keys(state.required).filter(function(k){return state.required[k]});
+    var unknownConditions=Object.keys(state.unknown).filter(function(k){return state.unknown[k]});
+    var r=E.judge({products:cat.products,required:required,unknownConditions:unknownConditions,
+      ownedId:state.ownedId||null,ownedState:state.ownedState,totalAnswers:cat.totalAnswers,
+      budget:state.budget,prices:state.prices});
+    var big={buy:"구매",keep:"유지 — 새로 사지 않아도 됩니다",hold:"보류"}[r.verdict];
+    var why={
+      "no-conditions":"꼭 필요한 조건이 없어 구매 판정을 내리지 않습니다.",
+      "unknown-conditions":"모르겠다고 한 조건만 있어 판정을 보류합니다. 모르겠어요는 상관없음과 다릅니다.",
+      "unknown-blocks-buy":"조건을 채우는 후보가 있지만, 모르겠다고 한 조건이 있어 구매를 확정하지 않습니다.",
+      "over-budget":"가격을 확인한 조건 충족 후보가 모두 예산을 넘어 전부 탈락했습니다.",
+      "budget-price-unknown":"예산을 넣었지만 조건 충족 후보의 가격을 확인하지 못해 구매를 확정하지 않습니다.",
+      "owned-unlisted":"가진 제품이 목록에 없어 공식 사양을 대조할 수 없습니다.",
+      "owned-meets":"가진 제품이 고른 조건을 모두 채웁니다.",
+      "owned-unknown":"가진 제품의 공식 사양을 확인하지 못해 판단할 수 없습니다.",
+      "owned-unmet":"가진 제품이 고른 조건을 채우지 못합니다.",
+      "candidate-meets":"고른 조건을 공식 사양으로 채우는 후보가 있습니다.",
+      "candidate-unknown":"조건을 채운다고 확인할 수 있는 후보가 없습니다. 공식 사양 미확인 제품은 구매 후보에서 제외했습니다.",
+      "no-candidate":"고른 조건을 모두 채우는 검증 후보가 없습니다."
+    }[r.reason];
+    var im=r.impact;
+    var impactLine;
+    if(im.changedByConditions){
+      impactLine="GenRank 데이터만 보면 최다 등장 제품은 <b>"+im.leaderNames.join(", ")+"</b>("+im.leaderMentions+"/"+im.totalAnswers+"개 답변)입니다. "+
+        "하지만 고른 조건을 채우지 못해 판정이 <b>"+im.topFitName+"</b>("+im.topFitMentions+"/"+im.totalAnswers+"개 답변) 쪽으로 바뀌었습니다.";
+    }else if(im.leaderBlockedByConditions){
+      impactLine="최다 등장 제품 <b>"+im.leaderNames.join(", ")+"</b>("+im.leaderMentions+"/"+im.totalAnswers+"개 답변)도 고른 조건을 확인하지 못하거나 채우지 못해, 등장 횟수만으로 구매를 확정하지 않습니다.";
+    }else if(required.length){
+      impactLine="최다 등장 제품 <b>"+im.leaderNames.join(", ")+"</b>("+im.leaderMentions+"/"+im.totalAnswers+"개 답변)가 조건 판정과 어긋나지 않습니다. 그래도 등장 횟수는 품질 증거가 아니라 후보를 좁힌 근거일 뿐입니다.";
+    }else{
+      impactLine="최다 등장 제품은 <b>"+im.leaderNames.join(", ")+"</b>("+im.leaderMentions+"/"+im.totalAnswers+"개 답변)입니다. 조건을 고르면 이 제품이 내 조건에서도 살아남는지 판정합니다.";
+    }
+    var disagreement=im.unanimous
+      ?"AI 6곳이 모두 고른 제품도 내 조건에서는 탈락한다 — 만장일치여도 조건에 안 맞으면 탈락합니다."
+      :(im.tie
+        ?"최다 등장이 동점입니다("+im.leaderNames.join(", ")+" · 각 "+im.leaderMentions+"/"+im.totalAnswers+"개 답변). 동점일 때는 횟수로 한 제품을 확정하지 않고, 조건을 채우는지로 구매·보류를 정합니다."
+        :(im.scattered
+          ?"AI 의견이 흩어져 있습니다. 최다 등장 제품도 "+im.totalAnswers+"개 답변 중 "+im.leaderMentions+"개(절반 이하)에만 나왔습니다. 흩어진 경우에도 횟수만으로 보류하지 않고, 조건을 채우는지로 구매·보류를 정합니다."
+          :"AI 의견이 갈립니다. 최다 등장 제품도 "+im.totalAnswers+"개 답변 중 "+im.leaderMentions+"개에만 나왔습니다. 횟수는 조건을 똑같이 채운 후보 사이의 동점 해소에만 씁니다."));
+    var heldHtml=r.heldProducts.length
+      ?'<div style="margin-top:8px"><b>구매 판정 제외(공식 사양 미확인)</b>: '+
+        r.heldProducts.map(function(a){return a.product.name+" ("+a.product.mentions+"/"+im.totalAnswers+"개 답변)"}).join(", ")+
+        ". 추천 이유는 후보 카드가 아니라 이 보류 표시로만 남깁니다.</div>":"";
+    var nextHtml=r.nextActions.length
+      ?'<div style="margin-top:8px"><b>다음 행동</b>: '+r.nextActions.join(" ")+"</div>":"";
+    var unknownHtml=unknownConditions.length
+      ?'<div style="margin-top:8px">모르겠다고 한 조건('+unknownConditions.map(function(k){return condLabel(cat,k)}).join(", ")+')은 상관없음으로 처리하지 않았습니다. 이 조건이 남아 있는 동안 구매는 확정되지 않습니다.</div>':"";
+    $("verdict").innerHTML='<div class="big">'+big+" — "+why+"</div>"+
+      '<div style="margin-top:8px"><b>GenRank 데이터가 판정을 바꾼 지점</b><br>'+impactLine+"</div>"+
+      '<div style="margin-top:8px">'+disagreement+"</div>"+
+      '<div style="margin-top:8px"><b>추천 이유</b>: '+(im.topFitReason||im.leaderReasons.filter(Boolean).join(" "))+"</div>"+
+      unknownHtml+heldHtml+nextHtml+
+      '<div class="src"><b>출처</b> GenRank API로 수집해 고정한 정적 스냅샷(실시간 호출 아님) · 질문 "'+cat.question+'" ('+cat.questionSlug+') · 측정 주 '+cat.week+' 시작 · 측정일 '+cat.measuredAt+' · <a href="https://www.genrank.com/" target="_blank" rel="noopener">GenRank 원본</a></div>'+
+      (r.owned?'<div style="margin-top:8px">가진 제품: <b>'+r.owned.product.name+"</b> "+tags(cat,r.owned)+"</div>":"");
+    if(required.length===0){
+      $("candidates").innerHTML='<p class="hint">꼭 필요한 조건을 고르면 후보가 여기에 나옵니다. 모르겠는 조건이 남아 있으면 구매를 확정하지 않습니다.</p>';
+      $("compare").innerHTML="";
+      return;
+    }
+    if(r.verdict==="keep"){
+      $("candidates").innerHTML='<p class="hint">가진 제품이 조건을 채워서 후보는 접어 뒀습니다. 다른 조건을 고르면 후보가 다시 나옵니다.</p>';
+      $("compare").innerHTML="";
+      return;
+    }
+    var priceCount=Object.keys(state.prices).length;
+    $("candidates").innerHTML=r.candidates.map(function(a){
+      var p=a.product, has=state.prices[p.id]!=null;
+      var priceHtml=has||priceCount<2
+        ?'<div class="price-row"><label>본 가격 <input type="number" min="0" step="100" data-price="'+p.id+
+          '" value="'+(has?state.prices[p.id]:"")+'" placeholder="원"></label>'+
+          (a.withinBudget===true?'<span class="tag met">예산 안</span>':
+           a.withinBudget===false?'<span class="tag unmet">예산 초과</span>':"")+"</div>"
+        :'<div class="price-row"><span class="hint">가격 비교는 2개까지만 입력할 수 있습니다.</span></div>';
+      return '<div class="card"><h3>'+p.name+"</h3><div>"+tags(cat,a)+"</div>"+sources(p)+priceHtml+"</div>";
+    }).join("");
+    Array.prototype.forEach.call($("candidates").querySelectorAll("[data-price]"),function(inp){
+      inp.onchange=function(){
+        var v=parseInt(inp.value,10);
+        if(v>0)state.prices[inp.dataset.price]=v; else delete state.prices[inp.dataset.price];
+        render();
+      }});
+    var priced=r.candidates.filter(function(a){return state.prices[a.product.id]>0});
+    if(priced.length===2){
+      var cmp=E.comparePair(priced[0].product,priced[1].product,
+        state.prices[priced[0].product.id],state.prices[priced[1].product.id],cat.conditions);
+      var cheap=cat.products.find(function(p){return p.id===cmp.cheapId});
+      var exp=cat.products.find(function(p){return p.id===cmp.expensiveId});
+      $("compare").innerHTML='<div class="card"><h3>가격 비교</h3><p>'+
+        exp.name+"이(가) "+cheap.name+"보다 "+fmt(cmp.diff)+" 비쌉니다.</p>"+
+        (cmp.extra.length?"<p>더 비싼 쪽이 추가로 채우는 조건: "+
+          cmp.extra.map(function(k){return condLabel(cat,k)}).join(", ")+"</p>"
+          :"<p>더 비싼 쪽이 추가로 채우는 조건은 확인되지 않았습니다.</p>")+
+        (cmp.missing.length?"<p>더 비싼 쪽이 오히려 못 채우는 조건: "+
+          cmp.missing.map(function(k){return condLabel(cat,k)}).join(", ")+"</p>":"")+
+        (cmp.unknown.length?"<p>공식 사양 미확인으로 비교할 수 없는 조건: "+
+          cmp.unknown.map(function(k){return condLabel(cat,k)}).join(", ")+"</p>":"")+"</div>";
+    } else $("compare").innerHTML="";
+  }
+  $("budget").onchange=function(){var v=parseInt($("budget").value,10);state.budget=v>0?v:null;render()};
+  render();
+})();
+</script>
+</body>
+</html>

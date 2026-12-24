@@ -1,0 +1,8 @@
+{
+  "name": "genrank-fit-check",
+  "private": true,
+  "description": "AI 6곳이 모두 고른 제품도 내 조건에서는 탈락한다 — GenRank 정적 스냅샷 기반 구매·유지·보류 판정",
+  "scripts": {
+    "test": "node tests/judge.test.js && node tests/engine.test.js && node tests/pickone.test.js"
+  }
+}
